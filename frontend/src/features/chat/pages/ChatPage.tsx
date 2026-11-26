@@ -1,67 +1,81 @@
-import { CSSProperties, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useAuth, useSignedInUser } from "@/features/auth/AuthProvider";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { Menu, PanelRight } from "lucide-react";
+import { AppShell, useShell } from "@/app/AppShell";
+import { useSignedInUser } from "@/features/auth/AuthProvider";
 import { isStaff } from "@/features/auth/labels";
 import { notificationKeys } from "@/features/notifications/api";
 import { NotificationPopover } from "@/features/notifications/components/NotificationPopover";
 import { useNotifications } from "@/features/notifications/hooks";
 import { PatientInsightPanel } from "@/features/patients/components/PatientInsightPanel";
-import { evidencePatient, normalizePatientId } from "@/features/patients/fhir";
+import { evidencePatient, normalizePatientId, patientName } from "@/features/patients/fhir";
 import { usePatientPanel } from "@/features/patients/hooks";
 import type { PatientCandidate } from "@/features/patients/types";
 import { usageKeys } from "@/features/usage/api";
-import { UsagePanel } from "@/features/usage/components/UsagePanel";
 import { errorMessage } from "@/shared/api/client";
-import { Badge } from "@/shared/ui/Badge";
+import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/Button";
+import { Notice } from "@/shared/ui/Notice";
+import { chatApi, chatKeys } from "../api";
+import { SESSION_PARAM } from "../components/ConversationList";
 import { ChatWindow } from "../components/ChatWindow";
-import { DeleteSessionModal } from "../components/DeleteSessionModal";
-import { ExportHistoryModal } from "../components/ExportHistoryModal";
-import { HistorySidebar } from "../components/HistorySidebar";
-import { useChatSessions } from "../hooks/useChatSessions";
+import { UNTITLED_SESSION } from "../constants";
 import { useConversation } from "../hooks/useConversation";
-import type { ChatSession, ExportFormat } from "../types";
+import type { ChatSession } from "../types";
 
-function MobileSheet({ title, side, onClose, children }: { title: string; side: "left" | "right"; onClose: () => void; children: React.ReactNode }) {
+export function ChatPage() {
   return (
-    <div className={`fixed inset-0 z-50 bg-foreground/50 p-3 backdrop-blur-sm ${side === "left" ? "lg:hidden" : "xl:hidden"}`}>
-      <div className={`h-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lift ${side === "right" ? "ml-auto" : ""}`}>
-        <div className="flex items-center justify-between border-b border-border p-4">
-          <Badge tone="blue">{title}</Badge>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Đóng
-          </Button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <AppShell bare>
+      <ChatScreen />
+    </AppShell>
   );
 }
 
-export function ChatPage() {
+function ChatScreen() {
   const user = useSignedInUser();
-  const { logout } = useAuth();
   const staff = isStaff(user);
   const queryClient = useQueryClient();
+  const { openNavigation } = useShell();
+  const [params, setParams] = useSearchParams();
+  const requestedId = params.get(SESSION_PARAM);
 
-  const sessions = useChatSessions();
   const conversation = useConversation();
   const patientPanel = usePatientPanel(staff);
   const notifications = useNotifications();
+  // Same query as the sidebar's unfiltered list, so it is served from cache.
+  const recentSessions = useQuery({ queryKey: chatKeys.sessionList(""), queryFn: () => chatApi.sessions("") });
 
-  const [view, setView] = useState<"chat" | "usage">("chat");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
-  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-  const [notificationOpen, setNotificationOpen] = useState(false);
-  const [exportFormat, setExportFormat] = useState<ExportFormat | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelDrawerOpen, setPanelDrawerOpen] = useState(false);
+  const patientAppliedFor = useRef<string | null>(null);
 
-  const loadError = sessions.error ?? patientPanel.error ?? notifications.error;
+  const activeSession: ChatSession | null =
+    recentSessions.data?.find((session) => session.id === conversation.sessionId) ?? null;
+
+  // The URL decides which conversation is open; the sidebar only navigates.
+  useEffect(() => {
+    if (requestedId === conversation.sessionId) {
+      return;
+    }
+    setActionError(null);
+    if (!requestedId) {
+      conversation.reset();
+      return;
+    }
+    conversation.open(requestedId).catch((error) => setActionError(errorMessage(error, "Không thể tải tin nhắn của hội thoại.")));
+  }, [requestedId]);
+
+  // Reopening a conversation brings back the patient it was about, once per conversation.
+  useEffect(() => {
+    if (staff && activeSession?.activePatientId && patientAppliedFor.current !== activeSession.id) {
+      patientAppliedFor.current = activeSession.id;
+      patientPanel.selectPatient(activeSession.activePatientId);
+    }
+  }, [staff, activeSession, patientPanel]);
+
+  const loadError = recentSessions.error ?? patientPanel.error ?? notifications.error;
   const banner = actionError ?? (loadError ? errorMessage(loadError, "Không thể tải dữ liệu.") : null);
 
   async function ask(message: string, options: { patientId?: string | null; visibleMessage?: string } = {}) {
@@ -74,8 +88,11 @@ export function ChatPage() {
       if (staff && response.patientId) {
         patientPanel.selectPatient(response.patientId);
       }
+      if (response.sessionId && response.sessionId !== requestedId) {
+        setParams({ [SESSION_PARAM]: response.sessionId }, { replace: true });
+      }
       // Each answer changes the history list, today's usage and possibly quota notifications.
-      void sessions.refresh();
+      void queryClient.invalidateQueries({ queryKey: chatKeys.sessions() });
       void queryClient.invalidateQueries({ queryKey: usageKeys.all });
       void queryClient.invalidateQueries({ queryKey: notificationKeys.list() });
     } catch (error) {
@@ -89,184 +106,113 @@ export function ChatPage() {
       return;
     }
     if (staff) {
-      setRightPanelOpen(true);
+      setPanelOpen(true);
       patientPanel.selectPatient(patientId);
     }
     const question = pendingQuestion?.trim();
     if (question) {
       await ask(question, {
         patientId,
-        visibleMessage: `Chọn Patient/${patientId}${candidate.name ? ` - ${candidate.name}` : ""}`,
+        visibleMessage: `Chọn bệnh nhân ${candidate.name || `Patient/${patientId}`}`,
       });
     }
   }
 
-  async function openSession(session: ChatSession) {
-    setView("chat");
-    setActionError(null);
-    try {
-      await conversation.open(session.id);
-      if (staff && session.activePatientId) {
-        patientPanel.selectPatient(session.activePatientId);
-      }
-    } catch (error) {
-      setActionError(errorMessage(error, "Không thể tải tin nhắn của hội thoại."));
-    }
-  }
-
-  function newChat() {
-    setView("chat");
-    conversation.reset();
-  }
-
-  async function deleteSession(session: ChatSession) {
-    await sessions.remove(session.id);
-    if (conversation.sessionId === session.id) {
-      newChat();
-    }
-  }
-
-  const sidebarProps = {
-    user,
-    sessions: sessions.sessions,
-    activeSessionId: conversation.sessionId,
-    query: sessions.query,
-    loading: sessions.loading,
-    onQueryChange: sessions.setQuery,
-    onRenameSession: (session: ChatSession, title: string) => sessions.rename(session.id, title),
-    onDeleteSession: setDeleteTarget,
-    onExportHistory: setExportFormat,
-    onLogout: () => void logout(),
-  };
   const fallbackPatient = evidencePatient(conversation.lastResponse?.evidence);
-  const shellStyle = {
-    "--sidebar-width": sidebarCollapsed ? "76px" : "320px",
-    "--right-panel-fixed-width": "380px",
-  } as CSSProperties;
+  const title = activeSession?.title || (conversation.sessionId ? UNTITLED_SESSION : "Hội thoại mới");
+  const panelLabel = staff ? "Hồ sơ bệnh nhân" : "Hồ sơ của tôi";
+  const scopedPatient = staff && patientPanel.activePatientId ? patientPanel.profile.patient : null;
 
   return (
-    <main className="chat-shell relative h-screen overflow-hidden bg-background text-foreground" style={shellStyle}>
-      {banner ? (
-        <div className="absolute left-1/2 top-4 z-40 -translate-x-1/2 rounded-full border border-danger/20 bg-white px-4 py-2 text-sm font-semibold text-danger shadow-card">
-          {banner}
+    <div className="flex h-[100dvh] min-h-0 overflow-hidden">
+      <section className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:px-4">
+          <Button type="button" variant="ghost" size="icon" className="lg:hidden" onClick={openNavigation} aria-label="Mở menu">
+            <Menu className="h-5 w-5" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-semibold text-foreground" title={title}>
+              {title}
+            </h1>
+            {staff ? (
+              <p className="truncate text-xs text-muted-foreground">
+                {scopedPatient ? (
+                  <>
+                    Đang hỏi về <span className="font-medium text-accent-strong">{patientName(scopedPatient)}</span>
+                  </>
+                ) : (
+                  "Chưa chọn bệnh nhân"
+                )}
+              </p>
+            ) : null}
+          </div>
+
+          <NotificationPopover
+            notifications={notifications.notifications}
+            unreadCount={notifications.unreadCount}
+            onMarkRead={notifications.markRead}
+            onMarkAllRead={notifications.markAllRead}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn("hidden h-9 xl:inline-flex", panelOpen && "bg-muted text-foreground")}
+            onClick={() => setPanelOpen((open) => !open)}
+            aria-pressed={panelOpen}
+            title={panelOpen ? `Ẩn ${panelLabel.toLowerCase()}` : `Hiện ${panelLabel.toLowerCase()}`}
+          >
+            <PanelRight className="h-4 w-4" />
+            {panelLabel}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" className="h-9 xl:hidden" onClick={() => setPanelDrawerOpen(true)}>
+            <PanelRight className="h-4 w-4" />
+            <span className="hidden sm:inline">{panelLabel}</span>
+            <span className="sr-only sm:hidden">{panelLabel}</span>
+          </Button>
+        </header>
+
+        {banner ? (
+          <div className="px-4 pt-3 sm:px-6">
+            <Notice className="mx-auto max-w-3xl" onDismiss={() => setActionError(null)}>
+              {banner}
+            </Notice>
+          </div>
+        ) : null}
+
+        <ChatWindow
+          staff={staff}
+          displayName={user.displayName || user.username}
+          messages={conversation.messages}
+          sending={conversation.sending}
+          onSubmitMessage={(message) => void ask(message)}
+          onSelectCandidate={(candidate, pendingQuestion) => void selectCandidate(candidate, pendingQuestion)}
+          onRate={conversation.rate}
+          onRemoveRating={conversation.removeRating}
+        />
+      </section>
+
+      {panelOpen ? (
+        <PatientInsightPanel
+          staff={staff}
+          panel={patientPanel}
+          fallbackPatient={fallbackPatient}
+          className="hidden w-[360px] shrink-0 border-l border-border xl:flex"
+        />
+      ) : null}
+
+      {panelDrawerOpen ? (
+        <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label={panelLabel}>
+          <button type="button" className="absolute inset-0 bg-ink/50" aria-label="Đóng hồ sơ" onClick={() => setPanelDrawerOpen(false)} />
+          <PatientInsightPanel
+            staff={staff}
+            panel={patientPanel}
+            fallbackPatient={fallbackPatient}
+            onClose={() => setPanelDrawerOpen(false)}
+            className="absolute inset-y-0 right-0 w-[380px] max-w-[92vw] shadow-lift"
+          />
         </div>
       ) : null}
-
-      {view === "usage" ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="absolute inset-0 z-20 h-full min-h-0 overflow-hidden lg:pl-[var(--sidebar-width)]"
-        >
-          <UsagePanel onClose={() => setView("chat")} className="h-full" />
-        </motion.div>
-      ) : (
-        <>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 h-full min-h-0 overflow-hidden">
-            <ChatWindow
-              staff={staff}
-              displayName={user.displayName || user.username}
-              messages={conversation.messages}
-              sending={conversation.sending}
-              rightPanelOpen={rightPanelOpen}
-              onSubmitMessage={(message) => void ask(message)}
-              onSelectCandidate={(candidate, pendingQuestion) => void selectCandidate(candidate, pendingQuestion)}
-              onRate={conversation.rate}
-              onRemoveRating={conversation.removeRating}
-              actions={
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="pointer-events-auto hidden xl:inline-flex"
-                    onClick={() => setRightPanelOpen((open) => !open)}
-                    aria-label={rightPanelOpen ? "Đóng panel bên phải" : "Mở panel bên phải"}
-                    title={rightPanelOpen ? "Đóng panel bên phải" : "Mở panel bên phải"}
-                  >
-                    {rightPanelOpen ? <PanelRightClose className="h-5 w-5" /> : <PanelRightOpen className="h-5 w-5" />}
-                  </Button>
-                  <div className="pointer-events-auto">
-                    <NotificationPopover
-                      open={notificationOpen}
-                      notifications={notifications.notifications}
-                      unreadCount={notifications.unreadCount}
-                      onToggle={() => setNotificationOpen((open) => !open)}
-                      onMarkRead={notifications.markRead}
-                      onMarkAllRead={notifications.markAllRead}
-                    />
-                  </div>
-                </>
-              }
-            />
-          </motion.div>
-
-          {rightPanelOpen ? (
-            <PatientInsightPanel
-              staff={staff}
-              panel={patientPanel}
-              fallbackPatient={fallbackPatient}
-              className="fixed inset-y-0 right-0 z-30 h-full w-[var(--right-panel-fixed-width)]"
-            />
-          ) : null}
-
-          <div className="fixed bottom-4 right-4 z-40 xl:hidden">
-            <Button type="button" variant="primary" onClick={() => setMobilePanelOpen(true)}>
-              Mở panel bệnh nhân
-            </Button>
-          </div>
-        </>
-      )}
-
-      <div className="pointer-events-none fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] lg:block">
-        <HistorySidebar
-          {...sidebarProps}
-          collapsed={sidebarCollapsed}
-          onToggleCollapsed={() => setSidebarCollapsed((collapsed) => !collapsed)}
-          onNewChat={newChat}
-          onSelectSession={(session) => void openSession(session)}
-          onOpenUsage={() => setView("usage")}
-          className="pointer-events-auto h-full w-full"
-        />
-      </div>
-
-      <div className="fixed bottom-4 left-4 z-40 lg:hidden">
-        <Button type="button" variant="secondary" onClick={() => setMobileHistoryOpen(true)}>
-          Lịch sử
-        </Button>
-      </div>
-
-      {mobileHistoryOpen ? (
-        <MobileSheet title="Lịch sử" side="left" onClose={() => setMobileHistoryOpen(false)}>
-          <HistorySidebar
-            {...sidebarProps}
-            collapsed={false}
-            onToggleCollapsed={() => setMobileHistoryOpen(false)}
-            onNewChat={() => {
-              newChat();
-              setMobileHistoryOpen(false);
-            }}
-            onSelectSession={(session) => {
-              void openSession(session);
-              setMobileHistoryOpen(false);
-            }}
-            onOpenUsage={() => {
-              setView("usage");
-              setMobileHistoryOpen(false);
-            }}
-            className="h-[calc(100%-65px)] border-r-0"
-          />
-        </MobileSheet>
-      ) : null}
-
-      {mobilePanelOpen ? (
-        <MobileSheet title="Thông tin" side="right" onClose={() => setMobilePanelOpen(false)}>
-          <PatientInsightPanel staff={staff} panel={patientPanel} fallbackPatient={fallbackPatient} mobile />
-        </MobileSheet>
-      ) : null}
-
-      <ExportHistoryModal format={exportFormat} onClose={() => setExportFormat(null)} />
-      <DeleteSessionModal session={deleteTarget} onConfirm={deleteSession} onClose={() => setDeleteTarget(null)} />
-    </main>
+    </div>
   );
 }

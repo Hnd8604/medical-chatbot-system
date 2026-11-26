@@ -1,7 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { Stethoscope } from "lucide-react";
 import { errorMessage } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
 import { Field, inputClass } from "@/shared/ui/Field";
@@ -40,9 +39,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      icon={<Stethoscope className="h-7 w-7" />}
-      title="Medical Chatbot"
-      subtitle="Đăng nhập để bắt đầu hỏi đáp dữ liệu FHIR theo đúng quyền truy cập."
+      title="Đăng nhập"
+      subtitle="Dùng tên đăng nhập hoặc email đã đăng ký."
     >
       <AuthCard>
         <form className="space-y-5" onSubmit={handleSubmit}>
@@ -91,7 +89,7 @@ export function LoginPage() {
 
       {/* Demo accounts exist only in local databases (production migrations disable them). */}
       {import.meta.env.DEV ? (
-        <details className="mt-6 rounded-2xl border border-border bg-muted/50 p-4 text-sm">
+        <details className="mt-6 rounded-lg border border-border bg-muted/50 p-4 text-sm">
           <summary className="cursor-pointer font-semibold text-foreground">Tài khoản demo local</summary>
           <dl className="mt-4 grid gap-3 text-muted-foreground">
             {DEMO_ACCOUNTS.map((account) => (

@@ -187,6 +187,31 @@ function observationValue(resource: FhirResource): string {
   return resource.status || "-";
 }
 
+/** When the resource happened, as a date; empty when the record has no date. */
+export function resourceWhen(resource: FhirResource): string {
+  return shortDate(resourceDate(resource));
+}
+
+/** dd/mm/yyyy, compact enough for the record panel; the input is returned as-is when unreadable. */
+export function shortDate(value: string | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** Whole years from a FHIR birth date, or null when it cannot be read. */
+export function ageInYears(birthDate: string | null | undefined): number | null {
+  const birth = birthDate ? new Date(birthDate) : null;
+  if (!birth || Number.isNaN(birth.getTime())) {
+    return null;
+  }
+  const now = new Date();
+  const hadBirthday = now.getMonth() > birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate());
+  return now.getFullYear() - birth.getFullYear() - (hadBirthday ? 0 : 1);
+}
+
 /** Second line of a resource card: the measured value, the dosage, or the date. */
 export function resourceDetail(resource: FhirResource, kind: ClinicalResourceKind): string {
   if (kind === "observation") {

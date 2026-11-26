@@ -75,10 +75,10 @@ function LatencyCard({ stat, maxLatency }: { stat: PerformanceStat; maxLatency: 
     { label: "P99", value: stat.p99Latency, color: "bg-danger" },
   ];
   return (
-    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
+    <article className="rounded-lg border border-border bg-card p-5 shadow-card">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">{stat.model || "unknown"}</p>
+          <p className="text-xs text-accent">{stat.model || "unknown"}</p>
           <p className="mt-1 text-sm text-muted-foreground">Latency theo model/tool</p>
         </div>
         <BarChart3 className="h-5 w-5 text-accent" />
@@ -134,8 +134,8 @@ export function AdminAnalyticsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Admin Analytics"
-        title="Phân tích hệ thống"
+        title="Phân tích"
+        description="Câu hỏi, lỗi, hiệu năng và chi phí theo model trong khoảng thời gian bạn chọn."
         actions={<RefreshButton loading={loading} onClick={() => queries.forEach((query) => void query.refetch())} />}
       />
       {failures.length > 0 ? (

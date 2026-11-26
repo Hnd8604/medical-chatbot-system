@@ -36,8 +36,8 @@ export function QuotaPoliciesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Admin Config"
-        title="Cấu hình hệ thống"
+        title="Chính sách hạn mức"
+        description="Giới hạn câu hỏi, token và chi phí mỗi ngày áp dụng cho từng nhóm tài khoản."
         actions={<RefreshButton loading={policies.isFetching} onClick={() => void policies.refetch()} />}
       />
       {error ? <Notice className="mb-6">{errorMessage(error, "Không thể tải cấu hình hệ thống.")}</Notice> : null}
@@ -45,7 +45,7 @@ export function QuotaPoliciesPage() {
       {policies.isPending ? (
         <LoadingPanel label="Đang tải cấu hình..." />
       ) : (
-        <section className="rounded-lg border border-border bg-white">
+        <section className="rounded-lg border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div className="flex items-center gap-3">
               <Gauge className="h-5 w-5 text-accent" />

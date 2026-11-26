@@ -13,8 +13,12 @@ export function UsagePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Usage / Quota" title="Theo dõi mức sử dụng" actions={<RefreshButton loading={loading} onClick={reload} />} />
-      {error ? <Notice className="mb-6">{errorMessage(error, "Không thể tải dữ liệu usage.")}</Notice> : null}
+      <PageHeader
+        title="Mức sử dụng"
+        description="Số câu hỏi, token và chi phí ước tính của tài khoản trong hôm nay, so với hạn mức hằng ngày."
+        actions={<RefreshButton loading={loading} onClick={reload} />}
+      />
+      {error ? <Notice className="mb-6">{errorMessage(error, "Không thể tải dữ liệu sử dụng.")}</Notice> : null}
       <UsageDashboard quota={quota} cost={cost} loading={loading} />
     </>
   );

@@ -7,9 +7,9 @@ import { ForbiddenPage } from "./ForbiddenPage";
 function RestoringSession() {
   return (
     <div className="grid min-h-screen place-items-center bg-background">
-      <div className="flex items-center gap-3 rounded-2xl border border-border bg-white px-5 py-4 shadow-card">
+      <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-5 py-4 shadow-card">
         <Spinner className="text-accent" />
-        <span className="font-medium text-muted-foreground">Đang khôi phục phiên đăng nhập...</span>
+        <span className="text-sm text-muted-foreground">Đang khôi phục phiên đăng nhập...</span>
       </div>
     </div>
   );

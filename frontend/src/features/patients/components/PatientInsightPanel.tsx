@@ -1,10 +1,11 @@
-import { Search } from "lucide-react";
+import { useState } from "react";
+import { Search, X } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
-import { formatDate } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { inputClass } from "@/shared/ui/Field";
+import { Spinner } from "@/shared/ui/Spinner";
 import {
+  ageInYears,
   codeText,
   genderLabel,
   patientBirthDate,
@@ -12,82 +13,97 @@ import {
   patientName,
   patientPhone,
   resourceDetail,
+  resourceWhen,
+  shortDate,
 } from "../fhir";
 import type { PatientPanelState } from "../hooks";
 import type { ClinicalResourceKind, FhirResource } from "../types";
 
-const VISIBLE_RESOURCES = 5;
+const COLLAPSED_ROWS = 4;
 
-function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
+/** The record in the order a clinician reads a summary: problems, treatment, measurements, visits. */
+const RECORD_SECTIONS: Array<{ kind: ClinicalResourceKind; title: string; key: "conditions" | "medications" | "observations" | "encounters" }> = [
+  { kind: "condition", title: "Chẩn đoán", key: "conditions" },
+  { kind: "medication", title: "Thuốc đang dùng", key: "medications" },
+  { kind: "observation", title: "Chỉ số gần đây", key: "observations" },
+  { kind: "encounter", title: "Lần khám gần đây", key: "encounters" },
+];
+
+/** Name, record id and demographics: the header of the chart. */
+function ChartBand({ patient }: { patient: FhirResource }) {
+  const birthDate = patientBirthDate(patient);
+  const age = ageInYears(birthDate);
+  const facts = [
+    { label: "Giới tính, tuổi", value: [genderLabel(patient.gender), age !== null ? `${age} tuổi` : null].filter(Boolean).join(", ") },
+    { label: "Ngày sinh", value: shortDate(birthDate) || "-" },
+    { label: "Điện thoại", value: patientPhone(patient) || "-" },
+    { label: "Mã định danh", value: patientIdentifier(patient) || "-" },
+  ];
+
   return (
-    <section className="border-b border-border px-4 py-5 last:border-b-0">
-      <h3 className="mb-3 text-sm font-bold uppercase tracking-[0.08em] text-muted-foreground">{title}</h3>
-      {children}
+    <section className="border-b border-border bg-accent-soft/60 px-4 pb-4 pt-4">
+      <p className="text-xl font-semibold leading-snug text-foreground">{patientName(patient)}</p>
+      {patient.id ? <p className="mt-0.5 font-mono text-xs text-muted-foreground">Patient/{patient.id}</p> : null}
+      <dl className="mt-3 grid grid-cols-2 overflow-hidden rounded-md border border-accent/15 bg-card">
+        {facts.map((fact, index) => (
+          <div key={fact.label} className={cn("min-w-0 px-3 py-2", index % 2 === 1 && "border-l border-border", index > 1 && "border-t border-border")}>
+            <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+            <dd className="mt-0.5 truncate text-sm font-medium text-foreground" title={fact.value}>
+              {fact.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
 
-function EmptyText({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm leading-6 text-muted-foreground">{children}</p>;
-}
-
-function PatientSummary({ patient }: { patient: FhirResource | null }) {
-  if (!patient) {
-    return <EmptyText>Chưa có thông tin bệnh nhân.</EmptyText>;
-  }
+function RecordSection({ title, kind, items }: { title: string; kind: ClinicalResourceKind; items: FhirResource[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? items : items.slice(0, COLLAPSED_ROWS);
+  const hidden = items.length - visible.length;
 
   return (
-    <dl className="grid gap-3 text-sm">
-      <div className="rounded-xl bg-muted p-3">
-        <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Họ tên</dt>
-        <dd className="mt-1 font-semibold text-foreground">{patientName(patient)}</dd>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className="text-xs text-muted-foreground">Giới tính</dt>
-          <dd className="font-medium">{genderLabel(patient.gender)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Ngày sinh</dt>
-          <dd className="font-medium">{formatDate(patientBirthDate(patient))}</dd>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className="text-xs text-muted-foreground">Số điện thoại</dt>
-          <dd className="break-words font-medium">{patientPhone(patient) || "-"}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Định danh</dt>
-          <dd className="break-words font-medium">{patientIdentifier(patient) || "-"}</dd>
-        </div>
-      </div>
-    </dl>
-  );
-}
-
-function ResourceList({ items, kind }: { items: FhirResource[]; kind: ClinicalResourceKind }) {
-  if (items.length === 0) {
-    return <EmptyText>Chưa có dữ liệu.</EmptyText>;
-  }
-
-  return (
-    <div className="grid gap-2">
-      {items.slice(0, VISIBLE_RESOURCES).map((item, index) => (
-        <article key={`${item.resourceType}-${item.id || index}`} className="rounded-xl border border-border bg-white p-3">
-          <strong className="text-sm">{codeText(item)}</strong>
-          <p className="mt-2 text-sm text-muted-foreground">{resourceDetail(item, kind)}</p>
-        </article>
-      ))}
-    </div>
+    <section className="border-b border-border px-4 py-3.5 last:border-b-0">
+      <h3 className="flex items-baseline justify-between text-sm font-semibold text-foreground">
+        {title}
+        <span className="text-xs font-normal tabular-nums text-muted-foreground">{items.length}</span>
+      </h3>
+      {items.length === 0 ? (
+        <p className="mt-1.5 text-sm text-muted-foreground">Không có bản ghi.</p>
+      ) : (
+        <ul className="mt-2 grid gap-2.5">
+          {visible.map((item, index) => {
+            // Conditions and visits carry only a date; observations a value, medications a dosage.
+            const when = resourceWhen(item);
+            const detail = kind === "observation" || kind === "medication" ? resourceDetail(item, kind) : "";
+            return (
+              <li key={`${item.resourceType}-${item.id || index}`} className="text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 font-medium text-foreground">{codeText(item)}</span>
+                  {kind === "observation" ? <span className="shrink-0 font-semibold tabular-nums text-foreground">{detail}</span> : null}
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{kind === "observation" ? when || "-" : [detail, when].filter(Boolean).join(", ")}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {hidden > 0 || expanded ? (
+        <button type="button" className="focus-ring mt-2 rounded text-xs font-medium text-accent hover:underline" onClick={() => setExpanded((value) => !value)}>
+          {expanded ? "Thu gọn" : `Xem thêm ${hidden} bản ghi`}
+        </button>
+      ) : null}
+    </section>
   );
 }
 
 function PatientSearch({ panel }: { panel: PatientPanelState }) {
   return (
-    <DetailSection title="Tìm bệnh nhân">
+    <div className="border-b border-border px-4 py-3">
       <form
         className="flex gap-2"
+        role="search"
         onSubmit={(event) => {
           event.preventDefault();
           panel.submitSearch();
@@ -96,33 +112,36 @@ function PatientSearch({ panel }: { panel: PatientPanelState }) {
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
-            className={inputClass("pl-9")}
+            className={inputClass("h-9 pl-9")}
             value={panel.searchTerm}
             onChange={(event) => panel.changeSearchTerm(event.target.value)}
-            placeholder="Tên, số điện thoại, ngày sinh"
+            placeholder="Tên, số điện thoại hoặc ngày sinh"
+            aria-label="Tìm bệnh nhân"
             spellCheck={false}
           />
         </div>
-        <Button type="submit" variant="primary" disabled={panel.searching}>
+        <Button type="submit" size="sm" className="h-9" disabled={panel.searching || !panel.searchTerm.trim()}>
+          {panel.searching ? <Spinner className="h-3.5 w-3.5" /> : null}
           Tìm
         </Button>
       </form>
       {panel.searchResults.length > 0 ? (
-        <div className="mt-3 grid gap-2">
+        <ul className="mt-2 overflow-hidden rounded-md border border-border">
           {panel.searchResults.map((patient) => (
-            <button
-              key={patient.id}
-              type="button"
-              className="focus-ring rounded-xl border border-border p-3 text-left transition hover:border-accent/40 hover:bg-accent/5"
-              onClick={() => panel.selectPatient(patient.id)}
-            >
-              <strong className="line-clamp-1 text-sm">{patientName(patient)}</strong>
-              <p className="mt-1 text-xs text-muted-foreground">Patient/{patient.id}</p>
-            </button>
+            <li key={patient.id} className="border-b border-border last:border-b-0">
+              <button
+                type="button"
+                className="focus-ring flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/60"
+                onClick={() => panel.selectPatient(patient.id)}
+              >
+                <span className="min-w-0 truncate text-sm font-medium">{patientName(patient)}</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{patient.id}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
-    </DetailSection>
+    </div>
   );
 }
 
@@ -131,46 +150,58 @@ interface PatientInsightPanelProps {
   panel: PatientPanelState;
   /** Shown for USER accounts until their linked record has loaded. */
   fallbackPatient: FhirResource | null;
-  mobile?: boolean;
+  /** Renders a close button, for the drawer on small screens. */
+  onClose?: () => void;
   className?: string;
 }
 
-export function PatientInsightPanel({ staff, panel, fallbackPatient, mobile = false, className }: PatientInsightPanelProps) {
+/** The record the conversation is about: any patient for staff, the user's own record otherwise. */
+export function PatientInsightPanel({ staff, panel, fallbackPatient, onClose, className }: PatientInsightPanelProps) {
   const { profile } = panel;
+  const patient = profile.patient ?? (staff ? null : fallbackPatient);
 
   return (
-    <aside
-      className={cn(
-        mobile ? "h-full min-h-0 overflow-auto bg-white" : "hidden min-h-0 overflow-auto border-l border-border bg-white xl:block",
-        className,
-      )}
-    >
-      <div className="sticky top-0 z-10 border-b border-border bg-white p-4">
-        <Badge tone={staff ? "green" : "blue"}>{staff ? "Bệnh nhân" : "SELF"}</Badge>
-        <h2 className="mt-3 font-display text-2xl">{staff ? "Thông số bệnh nhân" : "Hồ sơ của tôi"}</h2>
-      </div>
+    <aside className={cn("flex min-h-0 flex-col bg-card", className)} aria-label={staff ? "Hồ sơ bệnh nhân" : "Hồ sơ của tôi"}>
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          {staff ? "Hồ sơ bệnh nhân" : "Hồ sơ của tôi"}
+          {panel.loadingProfile ? <Spinner className="h-3.5 w-3.5 text-accent" /> : null}
+        </h2>
+        {onClose ? (
+          <Button type="button" variant="ghost" size="icon" className="-mr-2" onClick={onClose} aria-label="Đóng hồ sơ">
+            <X className="h-4 w-4" />
+          </Button>
+        ) : null}
+      </header>
 
-      {staff ? <PatientSearch panel={panel} /> : null}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {staff ? <PatientSearch panel={panel} /> : null}
 
-      <DetailSection title={staff ? "Hồ sơ bệnh nhân" : "Hồ sơ của tôi"}>
-        {panel.loadingProfile ? (
-          <EmptyText>Đang tải hồ sơ...</EmptyText>
+        {patient ? (
+          <>
+            <ChartBand patient={patient} />
+            {RECORD_SECTIONS.map((section) => (
+              <RecordSection key={section.key} title={section.title} kind={section.kind} items={profile[section.key]} />
+            ))}
+          </>
         ) : (
-          <PatientSummary patient={profile.patient ?? (staff ? null : fallbackPatient)} />
+          <div className="px-4 py-8 text-sm leading-6 text-muted-foreground">
+            {panel.loadingProfile ? (
+              "Đang tải hồ sơ..."
+            ) : staff ? (
+              <>
+                <p className="font-medium text-foreground">Chưa chọn bệnh nhân</p>
+                <p className="mt-1">
+                  Tìm bệnh nhân ở ô phía trên, hoặc hỏi trợ lý về một người cụ thể. Khi đã chọn, các câu hỏi tiếp theo chỉ áp dụng cho
+                  bệnh nhân đó.
+                </p>
+              </>
+            ) : (
+              "Không tải được hồ sơ của bạn. Hãy thử tải lại trang."
+            )}
+          </div>
         )}
-      </DetailSection>
-      <DetailSection title="Lần khám gần đây">
-        <ResourceList items={profile.encounters} kind="encounter" />
-      </DetailSection>
-      <DetailSection title="Chỉ số gần đây">
-        <ResourceList items={profile.observations} kind="observation" />
-      </DetailSection>
-      <DetailSection title="Chẩn đoán">
-        <ResourceList items={profile.conditions} kind="condition" />
-      </DetailSection>
-      <DetailSection title="Thuốc">
-        <ResourceList items={profile.medications} kind="medication" />
-      </DetailSection>
+      </div>
     </aside>
   );
 }

@@ -14,7 +14,6 @@ import { Notice } from "@/shared/ui/Notice";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { ProgressBar, usageTone } from "@/shared/ui/ProgressBar";
 import { RefreshButton } from "@/shared/ui/RefreshButton";
-import { SectionLabel } from "@/shared/ui/SectionLabel";
 import { Spinner } from "@/shared/ui/Spinner";
 import { userUsageApi, userUsageKeys } from "../api";
 import { findUser, UserLookup } from "../components/UserLookup";
@@ -79,8 +78,8 @@ export function AdminUsageCostPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Quota & Cost"
-        title="Quota, usage, cost"
+        title="Sử dụng và chi phí"
+        description="Hạn mức, lượng dùng và chi phí của một tài khoản cụ thể."
         actions={
           <RefreshButton
             loading={loading}
@@ -96,7 +95,7 @@ export function AdminUsageCostPage() {
       {error ? <Notice className="mb-6">{error}</Notice> : null}
 
       <div className="grid gap-7">
-        <section className="rounded-lg border border-border bg-white p-4">
+        <section className="rounded-lg border border-border bg-card p-4">
           <div className="grid gap-3 lg:grid-cols-[1fr_12rem_12rem_auto] lg:items-end">
             <label className="grid gap-1">
               <span className="text-xs font-medium text-muted-foreground">Người dùng</span>
@@ -157,11 +156,11 @@ export function AdminUsageCostPage() {
         </section>
 
         <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-          <div className="rounded-lg border border-border bg-white p-5">
+          <div className="rounded-lg border border-border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <SectionLabel>Quota</SectionLabel>
-                <h2 className="mt-3 text-lg font-semibold text-foreground">{quotaData?.policy || "-"}</h2>
+                <p className="text-sm text-muted-foreground">Chính sách hạn mức</p>
+                <h2 className="mt-0.5 text-lg font-semibold text-foreground">{quotaData?.policy || "-"}</h2>
               </div>
               <ShieldCheck className={quotaData?.allowed ? "h-6 w-6 text-success" : "h-6 w-6 text-danger"} />
             </div>
@@ -187,9 +186,9 @@ export function AdminUsageCostPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-white p-5">
+          <div className="rounded-lg border border-border bg-card p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <SectionLabel>Model cost</SectionLabel>
+              <h2 className="text-base font-semibold text-foreground">Chi phí theo model</h2>
               <WalletCards className="h-5 w-5 text-accent" />
             </div>
             {models.length === 0 ? (
@@ -215,9 +214,9 @@ export function AdminUsageCostPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-border bg-white p-5">
+        <section className="rounded-lg border border-border bg-card p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <SectionLabel>Usage days</SectionLabel>
+            <h2 className="text-base font-semibold text-foreground">Theo ngày</h2>
             <CircleDollarSign className="h-5 w-5 text-accent" />
           </div>
           {days.length === 0 ? (
@@ -225,7 +224,7 @@ export function AdminUsageCostPage() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {days.slice(0, 8).map((day) => (
-                <article key={day.date} className="rounded-lg border border-border bg-white p-4">
+                <article key={day.date} className="rounded-lg border border-border bg-card p-4">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold text-foreground">{formatDate(day.date)}</span>
                     <span className="font-mono text-sm text-accent">{formatNumber(day.requestCount)} req</span>

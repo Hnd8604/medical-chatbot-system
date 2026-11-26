@@ -119,9 +119,8 @@ export function AdminBackupPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Admin Backup"
-        title="Backup & Restore"
-        description="Backup application database and HAPI FHIR to Google Drive. Auto-runs at 02:00 daily or trigger manually."
+        title="Sao lưu và khôi phục"
+        description="Sao lưu cơ sở dữ liệu ứng dụng và HAPI FHIR lên Google Drive. Tự chạy lúc 02:00 hằng ngày, hoặc chạy thủ công."
         actions={
           <>
             <RefreshButton loading={backups.isFetching || restores.isFetching} onClick={() => void refreshAll()} />
@@ -139,7 +138,7 @@ export function AdminBackupPage() {
         </Notice>
       ) : null}
 
-      <section className="mb-6 grid gap-4 rounded-lg border border-border bg-white p-5 sm:grid-cols-3">
+      <section className="mb-6 grid gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-3">
         <InfoItem
           icon={<HardDriveDownload className="mt-0.5 h-5 w-5 text-accent" />}
           title="Lịch tự động"
@@ -149,7 +148,7 @@ export function AdminBackupPage() {
         <InfoItem icon={<CloudUpload className="mt-0.5 h-5 w-5 text-accent" />} title="Đích lưu" text="Google Drive qua rclone, giữ 7 ngày." />
       </section>
 
-      <section className="rounded-lg border border-border bg-white">
+      <section className="rounded-lg border border-border bg-card">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-lg font-semibold text-foreground">Lịch sử sao lưu</h2>
           <p className="text-sm text-muted-foreground">20 lần gần nhất, tự động cập nhật khi đang chạy.</p>
@@ -206,7 +205,7 @@ export function AdminBackupPage() {
       </section>
 
       {restoreItems.length > 0 ? (
-        <section className="mt-8 rounded-lg border border-border bg-white">
+        <section className="mt-8 rounded-lg border border-border bg-card">
           <div className="border-b border-border px-5 py-4">
             <h2 className="text-lg font-semibold text-foreground">Lịch sử khôi phục</h2>
             <p className="text-sm text-muted-foreground">10 lần gần nhất.</p>

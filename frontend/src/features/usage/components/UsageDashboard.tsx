@@ -2,7 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import { formatNumber, formatUsd, numericValue, usagePercent } from "@/shared/lib/format";
 import { LoadingPanel } from "@/shared/ui/LoadingPanel";
 import { MetricCard } from "@/shared/ui/MetricCard";
-import { ProgressBar, usageTone } from "@/shared/ui/ProgressBar";
+import { usageTone } from "@/shared/ui/ProgressBar";
 import type { CostSummary, QuotaStatus } from "../types";
 import { SevenDayUsageChart } from "./SevenDayUsageChart";
 
@@ -30,7 +30,7 @@ interface UsageDashboardProps {
 
 export function UsageDashboard({ quota, cost, loading }: UsageDashboardProps) {
   if (loading && !quota) {
-    return <LoadingPanel label="Đang tải dữ liệu usage..." />;
+    return <LoadingPanel label="Đang tải mức sử dụng..." />;
   }
 
   const requestPercent = usagePercent(quota?.usedRequests, quota?.dailyRequestLimit);
@@ -38,16 +38,16 @@ export function UsageDashboard({ quota, cost, loading }: UsageDashboardProps) {
   const costPercent = usagePercent(quota?.usedCostUsd, quota?.dailyCostLimitUsd);
 
   return (
-    <div className="grid gap-7">
+    <div className="grid gap-6">
       {quota && isLowQuota(quota) ? (
-        <section className="rounded-lg border border-warning/30 bg-warning/10 p-5">
+        <section className="rounded-lg border border-warning/30 bg-warning/5 px-4 py-3">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
             <div>
-              <h2 className="font-semibold text-foreground">Cảnh báo quota</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              <h2 className="text-sm font-semibold text-foreground">{quota.allowed ? "Sắp hết hạn mức hôm nay" : "Đã hết hạn mức hôm nay"}</h2>
+              <p className="mt-0.5 text-sm leading-6 text-muted-foreground">
                 {quota.allowed
-                  ? "Tài khoản đang gần hết giới hạn trong ngày. Hãy cân nhắc rút gọn câu hỏi hoặc chờ quota được làm mới."
+                  ? "Còn dưới 20% hạn mức của một trong các chỉ số bên dưới. Hạn mức được làm mới vào đầu ngày."
                   : quota.blockedReason || "Tài khoản đã vượt giới hạn sử dụng trong ngày."}
               </p>
             </div>
@@ -55,58 +55,31 @@ export function UsageDashboard({ quota, cost, loading }: UsageDashboardProps) {
         </section>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-3">
         <MetricCard
-          label="Request hôm nay"
+          label="Câu hỏi đã gửi"
           value={`${formatNumber(quota?.usedRequests)}/${formatNumber(quota?.dailyRequestLimit)}`}
-          description={`${formatNumber(quota?.remainingRequests)} request còn lại trong ngày.`}
+          description={`Còn ${formatNumber(quota?.remainingRequests)} câu hỏi trong hôm nay.`}
           progress={requestPercent}
           progressTone={usageTone(requestPercent)}
         />
         <MetricCard
-          label="Token hôm nay"
+          label="Token đã dùng"
           value={`${formatNumber(quota?.usedTokens)}/${formatNumber(quota?.dailyTokenLimit)}`}
-          description={`${formatNumber(quota?.usedInputTokens)} input, ${formatNumber(quota?.usedOutputTokens)} output.`}
+          description={`${formatNumber(quota?.usedInputTokens)} đầu vào, ${formatNumber(quota?.usedOutputTokens)} đầu ra.`}
           progress={tokenPercent}
           progressTone={usageTone(tokenPercent)}
         />
         <MetricCard
-          label="Chi phí hôm nay"
+          label="Chi phí ước tính"
           value={formatUsd(quota?.usedCostUsd)}
-          description={`Giới hạn ngày: ${formatUsd(quota?.dailyCostLimitUsd)}.`}
+          description={`Hạn mức ngày ${formatUsd(quota?.dailyCostLimitUsd)}.`}
           progress={costPercent}
-          progressTone={usageTone(costPercent, "green")}
+          progressTone={usageTone(costPercent)}
         />
       </section>
 
-      <section className="grid items-stretch gap-5 lg:grid-cols-2">
-        <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
-          <h2 className="font-display text-2xl text-foreground">Tổng quan quota ngày</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Mỗi thanh thể hiện phần đã sử dụng so với giới hạn.</p>
-          <div className="mt-6 grid gap-5">
-            <ProgressBar
-              value={requestPercent}
-              tone={requestPercent >= 90 ? "red" : "blue"}
-              label="Request"
-              hint={`${formatNumber(quota?.usedRequests)}/${formatNumber(quota?.dailyRequestLimit)} · ${Math.round(requestPercent)}%`}
-            />
-            <ProgressBar
-              value={tokenPercent}
-              tone={tokenPercent >= 90 ? "red" : "blue"}
-              label="Token"
-              hint={`${formatNumber(quota?.usedTokens)}/${formatNumber(quota?.dailyTokenLimit)} · ${Math.round(tokenPercent)}%`}
-            />
-            <ProgressBar
-              value={costPercent}
-              tone={costPercent >= 90 ? "red" : "green"}
-              label="Chi phí"
-              hint={`${formatUsd(quota?.usedCostUsd)}/${formatUsd(quota?.dailyCostLimitUsd)} · ${Math.round(costPercent)}%`}
-            />
-          </div>
-        </div>
-
-        <SevenDayUsageChart days={cost?.days ?? []} />
-      </section>
+      <SevenDayUsageChart days={cost?.days ?? []} />
     </div>
   );
 }

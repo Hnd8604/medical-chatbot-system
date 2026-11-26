@@ -1,28 +1,27 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { KeyRound, UserRound } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { errorMessage } from "@/shared/api/client";
-import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Field, inputClass } from "@/shared/ui/Field";
 import { Notice } from "@/shared/ui/Notice";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { Spinner } from "@/shared/ui/Spinner";
 import { authApi } from "../api";
 import { useAuth, useSignedInUser } from "../AuthProvider";
-import { AuthCard, AuthLayout, BackButton } from "../components/AuthLayout";
 import { ChangePasswordForm } from "../components/ChangePasswordForm";
 import { roleLabel } from "../labels";
 
-function CardHeader({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+/** Settings row: what the section is for on the left, its form on the right. */
+function SettingsSection({ id, title, description, children }: { id?: string; title: string; description: string; children: React.ReactNode }) {
   return (
-    <header className="mb-6 flex items-center gap-3">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/10 text-accent">{icon}</span>
+    <section id={id} className="grid scroll-mt-20 gap-4 border-b border-border py-8 first:pt-0 last:border-b-0 lg:grid-cols-[18rem_minmax(0,32rem)] lg:gap-10">
       <div>
-        <h2 className="font-display text-xl">{title}</h2>
-        <div className="mt-1 text-sm text-muted-foreground">{children}</div>
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
       </div>
-    </header>
+      <div className="rounded-lg border border-border bg-card p-5 shadow-card">{children}</div>
+    </section>
   );
 }
 
@@ -43,14 +42,19 @@ function ProfileForm() {
   }
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
+    <form className="space-y-4" onSubmit={handleSubmit}>
       {updateProfile.isError ? (
         <Notice>{errorMessage(updateProfile.error, "Không thể cập nhật thông tin. Vui lòng thử lại.")}</Notice>
       ) : null}
-      {updateProfile.isSuccess ? <Notice tone="success">Cập nhật thông tin cá nhân thành công.</Notice> : null}
-      <Field label="Tên đăng nhập">
-        <input className={inputClass()} value={user.username} type="text" disabled />
-      </Field>
+      {updateProfile.isSuccess ? <Notice tone="success">Đã lưu thông tin cá nhân.</Notice> : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Tên đăng nhập">
+          <input className={inputClass()} value={user.username} type="text" disabled />
+        </Field>
+        <Field label="Vai trò">
+          <input className={inputClass()} value={roleLabel(user.role)} type="text" disabled />
+        </Field>
+      </div>
       <Field label="Tên hiển thị">
         <input
           className={inputClass()}
@@ -62,7 +66,7 @@ function ProfileForm() {
           required
         />
       </Field>
-      <Field label="Email">
+      <Field label="Email" hint="Dùng để nhận mã khi bạn quên mật khẩu.">
         <input
           className={inputClass()}
           value={email}
@@ -72,7 +76,7 @@ function ProfileForm() {
           required
         />
       </Field>
-      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={updateProfile.isPending}>
+      <Button type="submit" variant="primary" disabled={updateProfile.isPending}>
         {updateProfile.isPending ? <Spinner /> : null}
         Lưu thay đổi
       </Button>
@@ -81,36 +85,28 @@ function ProfileForm() {
 }
 
 export function ProfilePage() {
-  const user = useSignedInUser();
-  const navigate = useNavigate();
+  const { hash } = useLocation();
+
+  // /change-password redirects here with #password.
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    }
+  }, [hash]);
 
   return (
-    <AuthLayout
-      wide
-      icon={<UserRound className="h-7 w-7" />}
-      title="Trang cá nhân"
-      subtitle="Xem và cập nhật thông tin tài khoản của bạn."
-    >
-      <div className="grid gap-6">
-        <AuthCard>
-          <CardHeader icon={<UserRound className="h-5 w-5" />} title="Thông tin cá nhân">
-            <span className="flex items-center gap-2">
-              {user.username}
-              <Badge tone="blue" className="px-2 py-0.5 text-[10px]">
-                {roleLabel(user.role)}
-              </Badge>
-            </span>
-          </CardHeader>
-          <ProfileForm />
-        </AuthCard>
-        <AuthCard>
-          <CardHeader icon={<KeyRound className="h-5 w-5" />} title="Đổi mật khẩu">
-            Nhập mật khẩu hiện tại và mật khẩu mới cho tài khoản của bạn.
-          </CardHeader>
-          <ChangePasswordForm />
-        </AuthCard>
-      </div>
-      <BackButton onClick={() => navigate(-1)} />
-    </AuthLayout>
+    <>
+      <PageHeader title="Tài khoản" description="Thông tin cá nhân và mật khẩu đăng nhập của bạn." />
+      <SettingsSection title="Thông tin cá nhân" description="Tên hiển thị xuất hiện trong lời chào và trên các bản xuất lịch sử hội thoại.">
+        <ProfileForm />
+      </SettingsSection>
+      <SettingsSection
+        id="password"
+        title="Mật khẩu"
+        description="Sau khi đổi mật khẩu, mọi phiên đăng nhập sẽ kết thúc và bạn cần đăng nhập lại bằng mật khẩu mới."
+      >
+        <ChangePasswordForm />
+      </SettingsSection>
+    </>
   );
 }

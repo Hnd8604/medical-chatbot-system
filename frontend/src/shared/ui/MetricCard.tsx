@@ -12,11 +12,11 @@ interface MetricCardProps {
 
 export function MetricCard({ label, value, description, progress, progressTone = "blue", className }: MetricCardProps) {
   return (
-    <article className={cn("rounded-lg border border-border bg-white p-5 shadow-sm", className)}>
-      <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-      <div className="mt-4 font-display text-3xl text-foreground">{value}</div>
-      {description ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p> : null}
-      {progress !== undefined ? <ProgressBar value={progress} tone={progressTone} className="mt-5" /> : null}
+    <article className={cn("rounded-lg border border-border bg-card p-4 shadow-card", className)}>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <div className="mt-1.5 text-2xl font-semibold tabular-nums text-foreground">{value}</div>
+      {description ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p> : null}
+      {progress !== undefined ? <ProgressBar value={progress} tone={progressTone} className="mt-3" /> : null}
     </article>
   );
 }

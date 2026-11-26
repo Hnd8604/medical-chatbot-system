@@ -3,7 +3,6 @@ import { formatNumber, formatWeekday } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { FilterField, filterInputClass } from "@/shared/ui/Field";
-import { SectionLabel } from "@/shared/ui/SectionLabel";
 import { Spinner } from "@/shared/ui/Spinner";
 import type { AnalyticsFilter } from "../types";
 
@@ -34,9 +33,9 @@ export function summarizeByKey<T extends DailyCount>(items: T[], keyOf: (item: T
 
 export function AnalyticsStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-white px-4 py-3 shadow-sm">
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-2xl text-foreground">{value}</p>
+    <div className="rounded-lg border border-border bg-card px-4 py-3 shadow-card">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 text-lg font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -55,20 +54,19 @@ export function AnalyticsShell({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-white px-5 py-4">
-        <div className="min-w-0">
-          <SectionLabel>Advanced analytics</SectionLabel>
-          <h2 className="mt-3 font-display text-2xl text-foreground">{title}</h2>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Badge tone={tone}>{formatWeekday(filter.from)}</Badge>
-            <span className="font-mono text-xs text-muted-foreground">→</span>
-            <Badge tone={tone}>{formatWeekday(filter.to)}</Badge>
+    <section className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-card px-5 py-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className={tone === "red" ? "mt-0.5 text-danger" : "mt-0.5 text-accent"}>{icon}</span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {formatWeekday(filter.from)} đến {formatWeekday(filter.to)}
+            </p>
           </div>
         </div>
-        <div className="grid h-11 w-11 place-items-center rounded-xl gradient-surface text-white">{icon}</div>
       </div>
-      <div className="bg-gradient-to-b from-muted/40 to-white p-5">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -80,10 +78,10 @@ export function BreakdownCard({ summary, maxTotal, tone = "blue" }: { summary: K
   const accentText = tone === "red" ? "text-danger" : "text-accent";
 
   return (
-    <article className="group rounded-xl border border-border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-accent/35 hover:shadow-card">
+    <article className="group rounded-lg border border-border bg-card p-4 shadow-card hover:border-accent/35 hover:shadow-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-mono text-xs uppercase tracking-[0.08em] text-foreground">{summary.key.replace(/_/g, " ")}</p>
+          <p className="truncate text-xs text-foreground">{summary.key.replace(/_/g, " ")}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {peak ? `${formatWeekday(peak.date)} cao nhất` : `${summary.days.length} ngày`}
           </p>
@@ -93,7 +91,7 @@ export function BreakdownCard({ summary, maxTotal, tone = "blue" }: { summary: K
         </Badge>
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${tone === "red" ? "bg-danger" : "gradient-surface"}`} style={{ width: `${ratio}%` }} />
+        <div className={`h-full rounded-full ${tone === "red" ? "bg-danger" : "bg-accent"}`} style={{ width: `${ratio}%` }} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {busiestDays.map((day) => (
@@ -120,7 +118,7 @@ export function AnalyticsFilterBar({ filter, loading, onChange, onPreset, onAppl
   const invalidRange = Boolean(filter.from && filter.to && filter.from > filter.to);
 
   return (
-    <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
+    <div className="rounded-lg border border-border bg-card p-4 shadow-card">
       <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
         <div className="grid gap-3 sm:grid-cols-3">
           <FilterField label="Từ ngày">

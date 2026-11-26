@@ -8,9 +8,9 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, className }: EmptyStateProps) {
   return (
-    <div className={cn("rounded-lg border border-dashed border-border bg-white/70 p-5 text-sm", className)}>
-      <p className="font-semibold text-foreground">{title}</p>
-      {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
+    <div className={cn("rounded-lg border border-dashed border-border px-5 py-8 text-center text-sm", className)}>
+      <p className="font-medium text-foreground">{title}</p>
+      {description ? <p className="mx-auto mt-1 max-w-md text-muted-foreground">{description}</p> : null}
     </div>
   );
 }

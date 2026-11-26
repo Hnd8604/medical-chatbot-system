@@ -9,7 +9,7 @@ interface FieldProps {
 
 export function Field({ label, children, hint, className }: FieldProps) {
   return (
-    <label className={cn("grid gap-2 text-sm font-semibold text-foreground", className)}>
+    <label className={cn("grid gap-1.5 text-sm font-medium text-foreground", className)}>
       <span>{label}</span>
       {children}
       {hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
@@ -21,7 +21,7 @@ export function Field({ label, children, hint, className }: FieldProps) {
 export function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="grid gap-1">
-      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -29,14 +29,14 @@ export function FilterField({ label, children }: { label: string; children: Reac
 
 export function inputClass(className?: string) {
   return cn(
-    "focus-ring min-h-12 w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground/70",
+    "focus-ring h-10 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 hover:border-foreground/25 disabled:bg-muted disabled:text-muted-foreground",
     className,
   );
 }
 
 export function filterInputClass(className?: string) {
   return cn(
-    "focus-ring h-11 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-foreground shadow-sm invalid:border-danger",
+    "focus-ring h-9 rounded-md border border-border bg-card px-2.5 text-sm text-foreground hover:border-foreground/25 invalid:border-danger",
     className,
   );
 }

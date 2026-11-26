@@ -16,10 +16,10 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
 
     return (
       <div className="relative">
-        <input ref={ref} className={inputClass(`pr-12 ${className ?? ""}`)} type={visible ? "text" : "password"} {...props} />
+        <input ref={ref} className={inputClass(`pr-10 ${className ?? ""}`)} type={visible ? "text" : "password"} {...props} />
         <button
           type="button"
-          className="focus-ring absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="focus-ring absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
           aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           onClick={onToggleVisible}
         >

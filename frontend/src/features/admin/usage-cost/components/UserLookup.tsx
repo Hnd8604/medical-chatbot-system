@@ -50,7 +50,7 @@ export function UserLookup({ value, onChange, onPick, onSubmit }: UserLookupProp
         }}
       />
       {items.length > 0 ? (
-        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-border bg-white py-1 shadow-lg">
+        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-border bg-card py-1 shadow-lg">
           {items.map((user) => (
             <li key={user.id}>
               <button

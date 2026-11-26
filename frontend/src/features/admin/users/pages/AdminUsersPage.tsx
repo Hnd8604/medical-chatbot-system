@@ -60,7 +60,7 @@ function UserControls({
   updating: boolean;
   onChange: (change: UserChange) => void;
 }) {
-  const selectClass = "focus-ring min-h-10 rounded-lg border border-border bg-white px-3 text-sm font-semibold text-foreground";
+  const selectClass = "focus-ring min-h-10 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground";
   return (
     <div className="grid gap-2">
       <select
@@ -144,13 +144,13 @@ export function AdminUsersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Admin Users"
-        title="Quản lý người dùng"
+        title="Người dùng"
+        description="Tài khoản, vai trò, trạng thái và hồ sơ bệnh nhân được liên kết."
         actions={<RefreshButton loading={users.isFetching} onClick={() => void users.refetch()} />}
       />
       {error ? <Notice className="mb-6">{errorMessage(error, "Không thể tải danh sách người dùng.")}</Notice> : null}
 
-      <section className="mb-6 grid gap-3 rounded-lg border border-border bg-white p-4 lg:grid-cols-[1fr_12rem_12rem_auto]">
+      <section className="mb-6 grid gap-3 rounded-lg border border-border bg-card p-4 lg:grid-cols-[1fr_12rem_12rem_auto]">
         <label className="relative">
           <span className="sr-only">Tìm người dùng</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -198,8 +198,8 @@ export function AdminUsersPage() {
         <EmptyState title="Không tìm thấy người dùng phù hợp." description="Hãy đổi từ khóa hoặc bỏ bớt bộ lọc role/status." />
       ) : (
         <>
-          <section className="hidden overflow-hidden rounded-lg border border-border bg-white lg:block">
-            <div className="grid grid-cols-[1.4fr_0.9fr_0.9fr_1fr_1.2fr] gap-4 border-b border-border bg-muted/60 px-5 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <section className="hidden overflow-hidden rounded-lg border border-border bg-card lg:block">
+            <div className="grid grid-cols-[1.4fr_0.9fr_0.9fr_1fr_1.2fr] gap-4 border-b border-border bg-muted/60 px-5 py-3 text-xs font-medium text-muted-foreground">
               <span>Người dùng</span>
               <span>Role</span>
               <span>Trạng thái</span>
@@ -225,7 +225,7 @@ export function AdminUsersPage() {
 
           <section className="grid gap-4 lg:hidden">
             {visibleUsers.map((user) => (
-              <article key={user.id} className="rounded-lg border border-border bg-white p-4">
+              <article key={user.id} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <UserIdentity user={user} />
                   <div className="flex flex-wrap gap-2">
@@ -235,7 +235,7 @@ export function AdminUsersPage() {
                 </div>
                 <div className="mt-4 grid gap-3">
                   <div>
-                    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Patient link</p>
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">Patient link</p>
                     <PatientLinks user={user} />
                   </div>
                   {controls(user)}

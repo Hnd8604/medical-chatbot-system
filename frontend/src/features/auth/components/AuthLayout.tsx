@@ -1,49 +1,65 @@
-import { motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
+import { BrandMark } from "@/shared/ui/BrandMark";
+
+const ROLES = [
+  { role: "Người dùng", scope: "Hỏi về hồ sơ sức khỏe của chính mình sau khi liên kết mã bệnh nhân." },
+  { role: "Bác sĩ", scope: "Tra cứu và hỏi đáp trên hồ sơ của mọi bệnh nhân trong hệ thống." },
+  { role: "Quản trị viên", scope: "Theo dõi vận hành, hạn mức, chi phí, nhật ký và sao lưu." },
+];
 
 interface AuthLayoutProps {
-  icon: React.ReactNode;
   title: string;
   subtitle: string;
   children: React.ReactNode;
-  wide?: boolean;
+  /** Top-right control on the form side, e.g. sign out during onboarding. */
+  action?: React.ReactNode;
 }
 
-/** Centered column shared by the sign-in, registration and account pages. */
-export function AuthLayout({ icon, title, subtitle, children, wide = false }: AuthLayoutProps) {
+/** Split screen shared by sign-in, registration, password reset and onboarding. */
+export function AuthLayout({ title, subtitle, children, action }: AuthLayoutProps) {
   return (
-    <main className="grid min-h-screen place-items-center bg-background px-5 py-10 text-foreground">
-      <motion.section
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className={cn("w-full", wide ? "max-w-2xl" : "max-w-md")}
-      >
-        <div className="mb-8 flex flex-col items-center text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl gradient-surface text-white shadow-lift">{icon}</span>
-          <h1 className="mt-5 font-display text-3xl">{title}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{subtitle}</p>
+    <main className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[minmax(22rem,5fr)_7fr]">
+      <aside className="hidden flex-col justify-between bg-ink px-10 py-10 text-ink-foreground lg:flex">
+        <div className="flex items-center gap-2.5">
+          <BrandMark className="h-8 w-8" />
+          <span className="text-base font-semibold text-white">Medical Chatbot</span>
         </div>
-        {children}
-      </motion.section>
+
+        <div className="max-w-sm">
+          <p className="text-[28px] font-semibold leading-tight text-white">Hỏi đáp trên hồ sơ bệnh án FHIR, đúng phạm vi quyền của bạn.</p>
+          <dl className="mt-10 grid gap-5 border-t border-white/10 pt-8">
+            {ROLES.map((item) => (
+              <div key={item.role}>
+                <dt className="text-sm font-medium text-white">{item.role}</dt>
+                <dd className="mt-0.5 text-sm leading-6 text-ink-muted">{item.scope}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <p className="text-xs leading-5 text-ink-muted">Câu trả lời chỉ dựa trên dữ liệu hiện có và không thay thế tư vấn của bác sĩ.</p>
+      </aside>
+
+      <section className="flex min-h-screen flex-col px-5 py-8 sm:px-8">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 lg:invisible">
+            <BrandMark className="h-7 w-7" />
+            <span className="text-sm font-semibold">Medical Chatbot</span>
+          </div>
+          {action}
+        </div>
+        <div className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-md">
+            <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{subtitle}</p>
+            <div className="mt-7">{children}</div>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
 
 export function AuthCard({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("rounded-3xl border border-border bg-white p-6 shadow-lift md:p-8", className)}>{children}</div>;
-}
-
-export function BackButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      className="focus-ring mt-6 flex w-full items-center justify-center gap-2 rounded-lg py-1 text-sm font-medium text-accent hover:underline"
-      onClick={onClick}
-    >
-      <ArrowLeft className="h-4 w-4" />
-      Hủy
-    </button>
-  );
+  return <div className={cn("rounded-lg border border-border bg-card p-6 shadow-card", className)}>{children}</div>;
 }

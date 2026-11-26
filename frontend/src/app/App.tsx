@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { LoadingPanel } from "@/shared/ui/LoadingPanel";
 import { DashboardLayout } from "./DashboardLayout";
 import { AdminRoute, HomeRedirect, NonAdminRoute, ProtectedRoute } from "./guards";
@@ -14,7 +14,6 @@ const RegisterPage = page(() => import("@/features/auth/pages/RegisterPage"), "R
 const ForgotPasswordPage = page(() => import("@/features/auth/pages/ForgotPasswordPage"), "ForgotPasswordPage");
 const OnboardingPage = page(() => import("@/features/auth/pages/OnboardingPage"), "OnboardingPage");
 const ProfilePage = page(() => import("@/features/auth/pages/ProfilePage"), "ProfilePage");
-const ChangePasswordPage = page(() => import("@/features/auth/pages/ChangePasswordPage"), "ChangePasswordPage");
 const ChatPage = page(() => import("@/features/chat/pages/ChatPage"), "ChatPage");
 const UsagePage = page(() => import("@/features/usage/pages/UsagePage"), "UsagePage");
 const AdminDashboardPage = page(() => import("@/features/admin/dashboard/pages/AdminDashboardPage"), "AdminDashboardPage");
@@ -36,13 +35,15 @@ export function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/change-password" element={<ChangePasswordPage />} />
+          <Route path="/change-password" element={<Navigate to="/profile#password" replace />} />
           <Route element={<NonAdminRoute />}>
             <Route path="/chat" element={<ChatPage />} />
           </Route>
           <Route element={<DashboardLayout />}>
-            <Route path="/usage" element={<UsagePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route element={<NonAdminRoute />}>
+              <Route path="/usage" element={<UsagePage />} />
+            </Route>
           </Route>
           <Route path="/admin" element={<AdminRoute />}>
             <Route element={<DashboardLayout />}>

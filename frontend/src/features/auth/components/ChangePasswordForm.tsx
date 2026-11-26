@@ -40,7 +40,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
+    <form className="space-y-4" onSubmit={handleSubmit}>
       {changePassword.isError ? (
         <Notice>{errorMessage(changePassword.error, "Không thể đổi mật khẩu. Vui lòng thử lại.")}</Notice>
       ) : null}
@@ -72,7 +72,7 @@ export function ChangePasswordForm() {
           required
         />
       </Field>
-      <Button type="submit" variant="primary" size="lg" className="w-full" disabled={changePassword.isPending}>
+      <Button type="submit" variant="primary" disabled={changePassword.isPending}>
         {changePassword.isPending ? <Spinner /> : null}
         Đổi mật khẩu
       </Button>

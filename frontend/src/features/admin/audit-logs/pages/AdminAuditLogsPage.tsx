@@ -13,7 +13,6 @@ import { Notice } from "@/shared/ui/Notice";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Pagination } from "@/shared/ui/Pagination";
 import { RefreshButton } from "@/shared/ui/RefreshButton";
-import { SectionLabel } from "@/shared/ui/SectionLabel";
 import { Spinner } from "@/shared/ui/Spinner";
 import { auditLogApi, auditLogKeys } from "../api";
 import { AuditLogList } from "../components/AuditLogList";
@@ -88,8 +87,8 @@ export function AdminAuditLogsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Audit Log"
-        title="Audit log"
+        title="Nhật ký hoạt động"
+        description="Ai đã làm gì, lúc nào, trên tài nguyên nào. Dùng bộ lọc để thu hẹp theo người dùng, hành động hoặc thời gian."
         actions={
           <RefreshButton
             loading={logs.isFetching}
@@ -103,7 +102,7 @@ export function AdminAuditLogsPage() {
       {logs.error ? <Notice className="mb-6">{errorMessage(logs.error, "Không thể tải audit log.")}</Notice> : null}
 
       <div className="grid gap-6">
-        <section className="rounded-lg border border-border bg-white p-4">
+        <section className="rounded-lg border border-border bg-card p-4">
           <div className="grid gap-3 xl:grid-cols-[1fr_1fr_1fr_1fr_11rem_11rem_auto] xl:items-end">
             <SelectFilter
               label="User"
@@ -173,13 +172,13 @@ export function AdminAuditLogsPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-border bg-white p-5">
+        <section className="rounded-lg border border-border bg-card p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <SectionLabel>Nhật ký</SectionLabel>
-              <p className="mt-2 text-sm text-muted-foreground">{formatNumber(logs.data?.totalElements)} bản ghi</p>
+              <h2 className="text-base font-semibold text-foreground">Bản ghi</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">{formatNumber(logs.data?.totalElements)} bản ghi</p>
             </div>
-            <Badge tone={activeFilters ? "blue" : "slate"}>{activeFilters} filter</Badge>
+            <Badge tone={activeFilters ? "blue" : "slate"}>{activeFilters} bộ lọc</Badge>
           </div>
 
           {logs.isPending ? (

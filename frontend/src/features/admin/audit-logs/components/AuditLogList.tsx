@@ -38,7 +38,7 @@ function ToggleButton({ expanded, onClick, long = false }: { expanded: boolean; 
   return (
     <button
       type="button"
-      className="focus-ring mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent/5"
+      className="focus-ring mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent/5"
       onClick={onClick}
     >
       {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -59,7 +59,7 @@ export function AuditLogList({ logs, usernameOf }: AuditLogListProps) {
   return (
     <>
       <div className="hidden overflow-hidden rounded-lg border border-border lg:block">
-        <div className="grid grid-cols-[10rem_12rem_10rem_1fr_8rem_1.4fr] gap-4 border-b border-border bg-muted/60 px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <div className="grid grid-cols-[10rem_12rem_10rem_1fr_8rem_1.4fr] gap-4 border-b border-border bg-muted/60 px-4 py-3 text-xs font-medium text-muted-foreground">
           <span>Thời gian</span>
           <span>Action</span>
           <span>User</span>
@@ -96,7 +96,7 @@ export function AuditLogList({ logs, usernameOf }: AuditLogListProps) {
                 </article>
                 {expandedId === log.id ? (
                   <div className="border-t border-border bg-muted/30 px-4 py-3">
-                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-white p-3 font-mono text-xs leading-5 text-foreground">
+                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-xs leading-5 text-foreground">
                       {fullMetadata}
                     </pre>
                   </div>
@@ -111,7 +111,7 @@ export function AuditLogList({ logs, usernameOf }: AuditLogListProps) {
         {logs.map((log) => {
           const fullMetadata = prettyJson(log.metadata);
           return (
-            <article key={log.id} className="rounded-lg border border-border bg-white p-4">
+            <article key={log.id} className="rounded-lg border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <Badge tone={actionTone(log.action)}>{log.action}</Badge>
                 <span className="text-xs text-muted-foreground">{formatDateTime(log.createdAt)}</span>

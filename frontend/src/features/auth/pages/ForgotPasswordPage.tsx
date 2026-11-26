@@ -1,7 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { KeyRound } from "lucide-react";
 import { errorMessage } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
 import { Field, inputClass } from "@/shared/ui/Field";
@@ -88,7 +87,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout icon={<KeyRound className="h-7 w-7" />} title="Quên mật khẩu" subtitle={SUBTITLES[step]}>
+    <AuthLayout title="Quên mật khẩu" subtitle={SUBTITLES[step]}>
       <AuthCard>
         {info ? <Notice tone="success" className="mb-5">{info}</Notice> : null}
         {error ? <Notice className="mb-5">{error}</Notice> : null}

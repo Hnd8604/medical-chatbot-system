@@ -1,7 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { UserRoundPlus } from "lucide-react";
 import { errorMessage } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button";
 import { Field, inputClass } from "@/shared/ui/Field";
@@ -87,7 +86,6 @@ export function RegisterPage() {
 
   return (
     <AuthLayout
-      icon={<UserRoundPlus className="h-7 w-7" />}
       title="Tạo tài khoản"
       subtitle="Tài khoản mới được cấp quyền USER và dùng được ngay sau khi liên kết với hồ sơ FHIR của bạn."
     >

@@ -3,28 +3,29 @@ import { cn } from "@/shared/lib/cn";
 interface BadgeProps {
   children: React.ReactNode;
   tone?: "blue" | "green" | "amber" | "red" | "slate";
-  pulse?: boolean;
+  /** Leading status dot, for live states such as an open alert. */
+  dot?: boolean;
   className?: string;
 }
 
 const toneClass = {
-  blue: "border-accent/25 bg-accent/5 text-accent",
-  green: "border-success/25 bg-success/10 text-success",
-  amber: "border-warning/25 bg-warning/10 text-warning",
-  red: "border-danger/25 bg-danger/10 text-danger",
-  slate: "border-border bg-muted text-muted-foreground",
+  blue: "bg-accent-soft text-accent-strong",
+  green: "bg-success/10 text-success",
+  amber: "bg-warning/10 text-warning",
+  red: "bg-danger/10 text-danger",
+  slate: "bg-muted text-muted-foreground",
 };
 
-export function Badge({ children, tone = "slate", pulse = false, className }: BadgeProps) {
+export function Badge({ children, tone = "slate", dot = false, className }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em]",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium leading-5",
         toneClass[tone],
         className,
       )}
     >
-      {pulse ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> : null}
+      {dot ? <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden /> : null}
       {children}
     </span>
   );
